@@ -1,0 +1,53 @@
+rules_version = '2';
+
+// Reglas de seguridad de la Agenda Académica.
+// Protegen los datos en el servidor: aunque alguien modifique la app, solo el dueño
+// de una tarea puede leerla, cambiarla o borrarla.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /tareas/{tareaId} {
+
+      function autenticado() {
+        return request.auth != null;
+      }
+
+      function esDueno() {
+        return autenticado() && resource.data.propietarioId == request.auth.uid;
+      }
+
+      function tituloValido(titulo) {
+        return titulo is string && titulo.trim().size() > 0 && titulo.size() <= 120;
+      }
+
+      function estadoValido(estado) {
+        return estado in ['pendiente', 'completa'];
+      }
+
+      // Leer: solo las tareas propias. Una consulta sin el filtro
+      // propietarioId == uid se rechaza completa (las reglas no filtran).
+      allow read: if esDueno();
+
+      // Crear: a nombre propio, con los campos exactos y un título no vacío.
+      allow create: if autenticado()
+        && request.resource.data.keys().hasOnly(
+             ['propietarioId', 'titulo', 'estado', 'fechaLimite', 'creadaEn', 'actualizadaEn'])
+        && request.resource.data.propietarioId == request.auth.uid
+        && tituloValido(request.resource.data.titulo)
+        && estadoValido(request.resource.data.estado)
+        && request.resource.data.fechaLimite is timestamp;
+
+      // Actualizar: solo el dueño, y solo el estado (y la fecha de actualización).
+      allow update: if esDueno()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'actualizadaEn'])
+        && estadoValido(request.resource.data.estado);
+
+      allow delete: if esDueno();
+    }
+
+    // Todo lo demás está cerrado.
+    match /{documento=**} {
+      allow read, write: if false;
+    }
+  }
+}

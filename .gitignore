@@ -1,0 +1,26 @@
+# Gradle y compilación
+.gradle/
+build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# Configuración local (ruta del SDK y datos de Firebase) y de Android Studio
+local.properties
+.idea/
+*.iml
+.kotlin/
+
+# Secretos: nunca se versionan
+google-services.json
+*.jks
+*.keystore
+.env
+.firebaserc
+firebase-debug.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
